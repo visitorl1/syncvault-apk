@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>SyncVault</title>
+  <style>
+    :root {
+      --bg: #F3F4F6; --surface: #FFFFFF; --surface-2: #F8F9FA; --border: #E2E5E9;
+      --text: #1F2328; --text-muted: #656D76; --accent: #2563EB; --accent-soft: rgba(37, 99, 235, 0.12);
+      --ok: #16A34A; --ok-soft: rgba(22, 163, 74, 0.12); --warn: #D97706; --warn-soft: rgba(217, 119, 6, 0.14);
+      --danger: #DC2626; --danger-soft: rgba(220, 38, 38, 0.12); --code-bg: #ECEEF2;
+      --shadow: 0 4px 16px rgba(0,0,0,0.08);
+    }
+    [data-theme="dark"] {
+      --bg: #18191C; --surface: #222429; --surface-2: #2A2D34; --border: #363942;
+      --text: #E2E4E9; --text-muted: #9398A3; --accent: #5B8DEF; --accent-soft: rgba(91, 141, 239, 0.16);
+      --ok: #3FB950; --ok-soft: rgba(63, 185, 80, 0.15); --warn: #E3B341; --warn-soft: rgba(227, 179, 65, 0.16);
+      --danger: #F85149; --danger-soft: rgba(248, 81, 73, 0.15); --code-bg: #151619;
+      --shadow: 0 6px 20px rgba(0,0,0,0.35);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.5; min-height: 100dvh; display: flex; flex-direction: column;
+    }
+    button {
+      font-family: inherit; cursor: pointer; border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); border-radius: 10px; padding: 8px 12px; font-size: 14px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { opacity: 0.42; }
+    button.primary { background: var(--accent); color: #fff; border-color: transparent; font-weight: 500; }
+    button.danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(248,81,73,0.3); }
+    button.warn { background: var(--warn-soft); color: var(--warn); border-color: rgba(227,179,65,0.3); }
+    button.icon-btn { padding: 8px 10px; }
+
+    header {
+      position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
+    .conn-bar {
+      margin: 10px 12px 0; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--text-muted); flex-shrink: 0; }
+    .dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .dot.ing { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+
+    main { flex: 1; padding: 12px; max-width: 820px; width: 100%; margin: 0 auto; }
+    .toolbar { display: flex; gap: 8px; margin-bottom: 8px; }
+    .search-box { flex: 1; display: flex; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding-right: 6px; }
+    .search-input { flex: 1; background: transparent; border: none; color: var(--text); padding: 9px 12px; font-size: 14px; outline: none; min-width: 0; }
+    .search-clear { border: none; background: transparent; color: var(--text-muted); padding: 4px 8px; font-size: 14px; }
+    .search-status { font-size: 12px; color: var(--accent); margin-bottom: 10px; padding-left: 2px; }
+
+    .note-list { display: flex; flex-direction: column; gap: 10px; }
+    .note-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 13px 14px; display: flex; flex-direction: column; gap: 6px; }
+    .note-card.peer-only { border-style: dashed; opacity: 0.94; }
+    .note-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .note-title { font-weight: 600; font-size: 16px; word-break: break-word; }
+    .badge { font-size: 11px; padding: 3px 8px; border-radius: 999px; white-space: nowrap; font-weight: 600; }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.info { background: var(--accent-soft); color: var(--accent); }
+    .badge.muted { background: var(--surface-2); color: var(--text-muted); }
+    .note-meta { font-size: 12px; color: var(--text-muted); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .note-snippet { font-size: 13px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .peer-divider { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; color: var(--text-muted); font-size: 12px; font-weight: 600; }
+    .peer-divider::before, .peer-divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+    .editor-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .editor-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .title-input { width: 100%; font-size: 18px; font-weight: 700; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; outline: none; }
+    .title-input[readonly] { background: transparent; border-color: transparent; padding: 4px 2px; }
+    .attach-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .attach-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    textarea.md-input { width: 100%; min-height: 280px; resize: vertical; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 15px; line-height: 1.6; font-family: inherit; outline: none; }
+    .md-preview { min-height: 260px; padding: 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; word-break: break-word; font-size: 15px; line-height: 1.7; }
+    .md-preview h1, .md-preview h2, .md-preview h3 { margin: 12px 0 6px; line-height: 1.3; }
+    .md-preview pre { background: var(--code-bg); padding: 10px; border-radius: 8px; overflow-x: auto; font-size: 13px; }
+    .md-preview code { background: var(--code-bg); padding: 2px 5px; border-radius: 5px; font-size: 13px; }
+    .md-preview pre code { padding: 0; background: none; }
+    .md-preview blockquote { margin: 8px 0; padding: 4px 12px; border-left: 3px solid var(--accent); color: var(--text-muted); background: var(--surface); border-radius: 0 8px 8px 0; }
+
+    .media-item { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; margin: 10px 0; }
+    .md-img { max-width: 100%; max-height: 360px; border-radius: 10px; border: 1px solid var(--border); display: block; }
+    .file-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+    .file-card-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .file-name { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-sub { font-size: 12px; color: var(--text-muted); }
+
+    .missing-card { margin: 10px 0; padding: 12px; border-radius: 10px; background: var(--danger-soft); border: 1px solid rgba(248, 81, 73, 0.45); color: var(--danger); display: flex; align-items: flex-start; gap: 10px; font-size: 13px; }
+    .missing-icon { flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--danger); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+
+    .modal-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.65); display: none; align-items: center; justify-content: center; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: 100%; max-width: 480px; max-height: 85dvh; overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px; }
+    .modal-title { font-size: 17px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+    .setting-group { display: flex; flex-direction: column; gap: 6px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .setting-label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+    .field-input { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); padding: 9px 11px; border-radius: 8px; font-size: 14px; }
+    .history-item { padding: 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+    .chip-list { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip { font-size: 12px; padding: 5px 10px; border-radius: 999px; }
+    .lightbox-img { max-width: 100%; max-height: 70dvh; border-radius: 10px; object-fit: contain; margin: 0 auto; display: block; }
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #111; color: #fff; padding: 9px 16px; border-radius: 999px; font-size: 13px; z-index: 200; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 90vw; text-align: center; }
+    .toast.show { opacity: 0.94; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span>⚡ SyncVault</span>
+    <span style="font-size:11px;font-weight:500;color:var(--text-muted);" id="storageModeTag">初始化中</span>
+  </div>
+  <div class="header-actions">
+    <button class="icon-btn" id="themeBtn">☀️</button>
+    <button class="icon-btn" id="settingsBtn">⚙️ 设置</button>
+  </div>
+</header>
+
+<div class="conn-bar">
+  <div style="display:flex;align-items:center;gap:8px;font-size:14px;min-width:0;">
+    <span class="dot" id="connDot"></span>
+    <span id="connStatusText" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">未连接电脑（单机离线模式）</span>
+  </div>
+  <div style="display:flex;gap:6px;">
+    <button id="refreshPeerBtn" class="hidden" style="padding:6px 10px;font-size:13px;">🔄 刷新</button>
+    <button id="connectBtn" class="primary" style="padding:6px 12px;font-size:13px;">📡 连接电脑</button>
+  </div>
+</div>
+
+<main>
+  <div id="listView">
+    <div class="toolbar">
+      <div class="search-box">
+        <input type="search" class="search-input" id="searchInput" placeholder="输入关键词搜索项目名称或内容..." />
+        <button class="search-clear hidden" id="clearSearchBtn">✕</button>
+      </div>
+      <button class="primary" id="newNoteBtn">＋ 新建</button>
+    </div>
+    <div id="searchStatus" class="search-status hidden"></div>
+    <div class="note-list" id="noteList"></div>
+  </div>
+
+  <div id="editorView" class="hidden">
+    <div class="editor-wrap">
+      <div class="editor-head">
+        <button id="backBtn">← 返回</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="historyBtn">🕒 历史</button>
+          <button id="togglePreviewBtn">✏️ 编辑</button>
+          <button class="primary" id="saveNoteBtn">✓ 提交</button>
+        </div>
+      </div>
+      <input type="text" class="title-input" id="noteTitleInput" placeholder="输入项目名称（同名项目连接后可对比同步）" />
+      <div class="attach-bar" id="attachBar">
+        <div class="attach-group">
+          <button id="pickPhotoBtn">🖼️ 照片</button>
+          <button id="pickFileBtn">📁 文件</button>
+        </div>
+        <div class="attach-group">
+          <button id="undoBtn" disabled>↩️ 撤销</button>
+          <button id="redoBtn" disabled>↪️ 重做</button>
+        </div>
+        <input type="file" id="photoInput" accept="image/*" multiple class="hidden" />
+        <input type="file" id="fileInput" multiple class="hidden" />
+      </div>
+      <textarea class="md-input" id="noteBodyInput" placeholder="在这里输入内容，支持 Markdown 语法。&#10;点上方「照片」或「文件」按钮，可在光标位置插入图片或可下载文件链接。"></textarea>
+      <div class="md-preview hidden" id="notePreviewBox"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--text-muted);">
+        <span id="editorMetaInfo">未保存</span>
+        <button id="deleteNoteBtn" class="danger" style="padding:5px 10px;font-size:12px;">删除本机此项</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- 连接电脑弹窗 -->
+<div class="modal-backdrop" id="connectModal">
+  <div class="modal">
+    <div class="modal-title"><span>📡 无线连接电脑</span><button onclick="closeModal('connectModal')">✕</button></div>
+    <div style="font-size:13px;color:var(--text-muted);">手机开热点给电脑（或同 Wi-Fi）后，运行电脑端 SyncVault 并扫码连接。</div>
+    <button id="startQrScanBtn" class="primary">📷 扫电脑屏幕上的二维码连接</button>
+    <div class="setting-group" style="border:none;padding-bottom:0;">
+      <div class="setting-label">或手动输入电脑局域网地址</div>
+      <div style="display:flex;gap:8px;">
+        <input type="text" class="field-input" id="pcAddrInput" style="flex:1;" placeholder="例如：192.168.43.100:8765" />
+        <button class="primary" id="doConnectAddrBtn">连接</button>
+      </div>
+    </div>
+    <div id="recentAddrWrap" class="hidden">
+      <div class="setting-label" style="margin-bottom:6px;">最近连接过的地址（点击秒连）</div>
+      <div class="chip-list" id="recentAddrList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 设置弹窗 -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal">
+    <div class="modal-title"><span>⚙️ 设置与存储管理</span><button onclick="closeModal('settingsModal')">✕</button></div>
+    <div class="setting-group">
+      <div class="setting-label">本机设备名称</div>
+      <input type="text" class="field-input" id="deviceNameInput" />
+    </div>
+    <div class="setting-group">
+      <div class="setting-label">保留最近历史记录条数（每个项目）</div>
+      <input type="number" class="field-input" id="maxHistoryInput" min="1" max="100" value="10" />
+    </div>
+    <div class="setting-group">
+      <div class="setting-label">手机本地存储文件夹（永久授权，重装可一键恢复）</div>
+      <div style="font-size:12px;color:var(--text-muted);" id="dirStatusText"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+        <button id="pickStorageDirBtn" class="primary">📂 选择数据文件夹</button>
+        <button id="pickExportDirBtn">📥 设置长按保存目录</button>
+      </div>
+    </div>
+    <div class="setting-group" style="border:none;">
+      <div class="setting-label">缓存与清理（SHA-256 指纹去重）</div>
+      <div style="font-size:12px;color:var(--text-muted);line-height:1.6;" id="storageStatsText">统计中...</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
+        <button id="gcOrphanBtn" class="warn">🧹 清除无引用缓存</button>
+        <button id="gcNonActiveBtn" class="danger">🗑️ 清理非当前正文缓存</button>
+      </div>
+    </div>
+    <button class="primary" id="saveSettingsBtn">保存设置</button>
+    <div style="text-align:center;font-size:11px;color:var(--text-muted);">SyncVault APK v1.0</div>
+  </div>
+</div>
+
+<!-- 检测到文件夹旧数据恢复弹窗 -->
+<div class="modal-backdrop" id="folderRestoreModal">
+  <div class="modal">
+    <div class="modal-title"><span>📂 发现文件夹中的原有数据</span><button onclick="closeModal('folderRestoreModal')">✕</button></div>
+    <div id="folderRestoreDesc" style="font-size:13px;color:var(--text-muted);"></div>
+    <div id="folderRestorePreview" class="history-item"></div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <button class="primary" id="restoreFromDiskBtn">📥 从文件夹恢复原有数据（推荐）</button>
+      <button id="mergeDiskBtn">🔀 合并两边项目</button>
+      <button class="danger" id="overwriteDiskBtn">⚠️ 忽略旧文件，用当前列表覆盖它</button>
+    </div>
+  </div>
+</div>
+
+<!-- 待同步确认弹窗 -->
+<div class="modal-backdrop" id="syncModal">
+  <div class="modal">
+    <div class="modal-title"><span>🔄 项目待同步</span><button onclick="closeModal('syncModal')">✕</button></div>
+    <div id="syncModalDesc" style="font-size:13px;color:var(--text-muted);"></div>
+    <div id="syncDiffBox" style="display:flex;flex-direction:column;gap:8px;font-size:13px;"></div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
+      <button class="primary" id="syncPullBtn">同步对方版本并打开</button>
+      <button id="syncOpenLocalBtn">打开本机最新版本</button>
+    </div>
+  </div>
+</div>
+
+<!-- 仅对方有弹窗 -->
+<div class="modal-backdrop" id="peerPullModal">
+  <div class="modal">
+    <div class="modal-title"><span>📥 仅对方有的项目</span><button onclick="closeModal('peerPullModal')">✕</button></div>
+    <div id="peerPullDesc" style="font-size:13px;color:var(--text-muted);"></div>
+    <div id="peerPullPreview" class="history-item"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button onclick="closeModal('peerPullModal')">暂不同步</button>
+      <button class="primary" id="confirmPeerPullBtn">同步到本地并打开</button>
+    </div>
+  </div>
+</div>
+
+<!-- 未提交确认弹窗 -->
+<div class="modal-backdrop" id="unsavedModal">
+  <div class="modal">
+    <div class="modal-title"><span>⚠️ 有未提交的修改</span><button onclick="closeModal('unsavedModal')">✕</button></div>
+    <div style="font-size:13px;color:var(--text-muted);">当前编辑内容尚未点击「提交」，直接返回将会丢失本次修改。</div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <button class="primary" id="unsavedSaveBackBtn">✓ 提交并返回</button>
+      <button class="danger" id="unsavedDiscardBackBtn">放弃修改并返回</button>
+      <button onclick="closeModal('unsavedModal')">继续留在本页</button>
+    </div>
+  </div>
+</div>
+
+<!-- 历史弹窗 -->
+<div class="modal-backdrop" id="historyModal">
+  <div class="modal">
+    <div class="modal-title"><span>🕒 本机版本历史</span><button onclick="closeModal('historyModal')">✕</button></div>
+    <div style="font-size:12px;color:var(--text-muted);">历史记录仅属于本机概念，删除某条历史仅在本机移除，不影响当前正文。</div>
+    <div id="historyList" style="display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+</div>
+
+<!-- 长按菜单 -->
+<div class="modal-backdrop" id="actionSheetModal">
+  <div class="modal" style="max-width:340px;">
+    <div class="modal-title"><span id="actionSheetTitle" style="font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">附件操作</span><button onclick="closeModal('actionSheetModal')">✕</button></div>
+    <button id="actSaveFolderBtn" class="primary">💾 保存到指定文件夹</button>
+    <button id="actRemoveFromNoteBtn" class="danger">🗑️ 从笔记中删除</button>
+  </div>
+</div>
+
+<!-- 单击预览 -->
+<div class="modal-backdrop" id="previewModal">
+  <div class="modal">
+    <div class="modal-title"><span id="previewTitle" style="font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">预览</span><button onclick="closeModal('previewModal')">✕</button></div>
+    <div id="previewBody"></div>
+    <button id="previewSaveBtn" class="primary">💾 保存到指定文件夹</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const toast = msg => {
+  const el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 2500);
+};
+window.onNativeToast = toast;
+const fmtTime = ts => {
+  if (!ts) return '未知时间';
+  const d = new Date(ts), pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+};
+const fmtSize = b => b == null ? '' : b < 1024 ? b + ' B' : b < 1048576 ? (b/1024).toFixed(1) + ' KB' : (b/1048576).toFixed(2) + ' MB';
+const escHtml = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+const EXT_MIME_MAP = {
+  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif',
+  webp: 'image/webp', bmp: 'image/bmp', svg: 'image/svg+xml', ico: 'image/x-icon',
+  avif: 'image/avif', heic: 'image/heic', mp4: 'video/mp4', webm: 'video/webm',
+  mp3: 'audio/mpeg', wav: 'audio/wav', txt: 'text/plain', md: 'text/markdown',
+  json: 'application/json', csv: 'text/csv', py: 'text/x-python', js: 'text/javascript', html: 'text/html'
+};
+function inferMime(name, fallback = '') {
+  if (fallback && fallback !== 'application/octet-stream') return fallback;
+  const m = String(name || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+  return (m && EXT_MIME_MAP[m[1]]) ? EXT_MIME_MAP[m[1]] : (fallback || '');
+}
+function normalizeBlob(blob, meta, nameHint) {
+  const name = meta?.name || nameHint || '';
+  const mime = inferMime(name, blob.type || meta?.type || '');
+  if (mime && blob.type !== mime) return { blob: new Blob([blob], { type: mime }), mime, name };
+  return { blob, mime, name };
+}
+
+async function calcSha256(blob) {
+  const buf = await blob.arrayBuffer();
+  const hashBuf = await crypto.subtle.digest('SHA-256', buf);
+  return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+function uint8ToBase64(u8) {
+  let bin = '';
+  for (let i = 0; i < u8.length; i += 8192) {
+    bin += String.fromCharCode.apply(null, u8.subarray(i, i + 8192));
+  }
+  return btoa(bin);
+}
+
+// ================= IndexedDB 兜底 + 原生安卓存储桥 =================
+const DB_NAME = 'syncvault_apk_db_v1';
+let db;
+function openDB() {
+  return new Promise((res, rej) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = e => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv');
+      if (!d.objectStoreNames.contains('blobs')) d.createObjectStore('blobs');
+    };
+    req.onsuccess = e => { db = e.target.result; res(db); };
+    req.onerror = e => rej(e.target.error);
+  });
+}
+const dbGet = (s, k) => new Promise((res, rej) => { const r = db.transaction(s,'readonly').objectStore(s).get(k); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); });
+const dbSet = (s, k, v) => new Promise((res, rej) => { const r = db.transaction(s,'readwrite').objectStore(s).put(v,k); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); });
+const dbDel = (s, k) => new Promise((res, rej) => { const r = db.transaction(s,'readwrite').objectStore(s).delete(k); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); });
+const dbKeys = (s) => new Promise((res, rej) => { const r = db.transaction(s,'readonly').objectStore(s).getAllKeys(); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); });
+
+const hasNativeDir = () => typeof AndroidVault !== 'undefined' && AndroidVault.getStorageDirName() !== '';
+
+let state = {
+  deviceName: '我的安卓手机', maxHistory: 10, theme: 'dark',
+  notes: {}, blobMeta: {}, recentAddrs: [],
+  peerConnected: false, peerName: '', peerAddr: '', httpBase: '', ws: null, peerNotes: {},
+  currentTitle: null, previewMode: true, editSnapshot: { title: '', content: '' }
+};
+
+async function saveState() {
+  const data = {
+    deviceName: state.deviceName, maxHistory: state.maxHistory, theme: state.theme,
+    notes: state.notes, blobMeta: state.blobMeta, recentAddrs: state.recentAddrs
+  };
+  await dbSet('kv', 'appState', data);
+  if (hasNativeDir()) AndroidVault.writeIndexJson(JSON.stringify(data, null, 2));
+}
+
+async function putLocalBlob(hash, blob, meta) {
+  state.blobMeta[hash] = meta;
+  if (hasNativeDir()) {
+    if (!AndroidVault.hasBlob(hash)) {
+      const buf = new Uint8Array(await blob.arrayBuffer());
+      AndroidVault.beginWriteBlob(hash);
+      for (let off = 0; off < buf.length; off += 262144) {
+        AndroidVault.appendWriteBlob(uint8ToBase64(buf.subarray(off, off + 262144)));
+      }
+      AndroidVault.finishWriteBlob(hash);
+    }
+  } else {
+    if (!(await dbGet('blobs', hash))) await dbSet('blobs', hash, blob);
+  }
+}
+
+async function getLocalBlob(hash) {
+  if (hasNativeDir()) {
+    try {
+      const res = await fetch(`https://appassets.androidplatform.net/native-blob/${hash}`);
+      if (!res.ok) return null;
+      return await res.blob();
+    } catch { return null; }
+  }
+  return (await dbGet('blobs', hash)) || null;
+}
+
+async function listAllStoredHashes() {
+  const set = new Set(Object.keys(state.blobMeta));
+  if (hasNativeDir()) {
+    try { JSON.parse(AndroidVault.listBlobHashes()).forEach(h => set.add(h)); } catch {}
+  } else {
+    try { (await dbKeys('blobs')).forEach(k => set.add(k)); } catch {}
+  }
+  return Array.from(set);
+}
+
+async function deleteLocalBlob(hash) {
+  if (hasNativeDir()) AndroidVault.deleteBlob(hash);
+  await dbDel('blobs', hash);
+  delete state.blobMeta[hash];
+}
+
+// ================= 局域网连接电脑 =================
+function serializeNotesForPeer() {
+  const out = {};
+  for (const [k, n] of Object.entries(state.notes)) {
+    out[k] = { title: n.title, content: n.content, updatedAt: n.updatedAt, updatedBy: n.updatedBy };
+  }
+  return out;
+}
+function normalizeAddress(raw) {
+  let s = String(raw || '').trim().replace(/^syncvault:\/\//i, '').replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+  if (!s) return null;
+  if (!s.includes(':')) s += ':8765';
+  return s;
+}
+function updateConnUI(mode, text) {
+  const dot = $('connDot');
+  dot.classList.remove('on', 'ing');
+  if (mode === 'on') dot.classList.add('on');
+  else if (mode === 'ing') dot.classList.add('ing');
+  $('connStatusText').textContent = text;
+  $('refreshPeerBtn').classList.toggle('hidden', mode !== 'on');
+  $('connectBtn').textContent = mode === 'on' ? '🔌 断开' : '📡 连接电脑';
+  $('connectBtn').classList.toggle('primary', mode !== 'on');
+}
+function disconnectPC(silent = false) {
+  if (state.ws) { try { state.ws.onclose = null; state.ws.close(); } catch {} state.ws = null; }
+  state.peerConnected = false; state.peerName = ''; state.peerAddr = ''; state.httpBase = ''; state.peerNotes = {};
+  updateConnUI('off', '未连接电脑（单机离线模式）');
+  renderList();
+  if (!silent) toast('已断开电脑连接');
+}
+async function connectToPC(rawAddr) {
+  const addr = normalizeAddress(rawAddr);
+  if (!addr) return toast('请输入有效的电脑地址');
+  disconnectPC(true);
+  const httpBase = `http://${addr}`, wsUrl = `ws://${addr}/ws`;
+  updateConnUI('ing', `正在连接 ${addr}...`);
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const infoRes = await fetch(`${httpBase}/api/info`, { signal: controller.signal });
+    clearTimeout(timer);
+    if (!infoRes.ok) throw new Error('电脑端响应异常');
+    const info = await infoRes.json();
+    const notesRes = await fetch(`${httpBase}/api/notes`);
+    const notesData = await notesRes.json();
+
+    state.httpBase = httpBase; state.peerAddr = addr;
+    state.peerName = info.deviceName || addr; state.peerNotes = notesData.notes || {};
+    state.recentAddrs = [addr, ...state.recentAddrs.filter(a => a !== addr)].slice(0, 5);
+    await saveState();
+
+    const ws = new WebSocket(wsUrl);
+    state.ws = ws;
+    ws.onopen = () => {
+      state.peerConnected = true;
+      updateConnUI('on', `已连接：${state.peerName} (${addr})`);
+      ws.send(JSON.stringify({ type: 'hello', deviceName: state.deviceName, notes: serializeNotesForPeer() }));
+      closeModal('connectModal');
+      renderList();
+      toast(`已连接「${state.peerName}」`);
+    };
+    ws.onmessage = async ev => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'notes_snapshot') {
+          state.peerName = msg.deviceName || state.peerName;
+          state.peerNotes = msg.notes || {};
+          updateConnUI('on', `已连接：${state.peerName} (${state.peerAddr})`);
+          renderList();
+        } else if (msg.type === 'need_blob' && msg.hash) {
+          const rawBlob = await getLocalBlob(msg.hash);
+          if (rawBlob) {
+            const meta = state.blobMeta[msg.hash] || { name: msg.hash };
+            await fetch(`${state.httpBase}/api/blob/${msg.hash}?name=${encodeURIComponent(meta.name || msg.hash)}`, {
+              method: 'POST', body: rawBlob
+            });
+          }
+        }
+      } catch {}
+    };
+    ws.onclose = () => {
+      if (state.peerConnected) { disconnectPC(true); toast('与电脑的连接已断开'); }
+    };
+  } catch (e) {
+    disconnectPC(true);
+    alert(`连接 ${addr} 失败：\n1. 确认电脑端已启动且防火墙已放行\n2. 确认手机热点或同 Wi-Fi 地址正确\n(${e.message})`);
+  }
+}
+function notifyPeerMyNotes() {
+  if (state.peerConnected && state.ws && state.ws.readyState === WebSocket.OPEN) {
+    state.ws.send(JSON.stringify({ type: 'notes_snapshot', deviceName: state.deviceName, notes: serializeNotesForPeer() }));
+  }
+}
+window.onNativeQrScanned = val => { $('pcAddrInput').value = val; connectToPC(val); };
+
+// ================= 撤销/重做栈 =================
+const editHistory = {
+  undo: [], redo: [], last: { title: '', content: '', selStart: 0, selEnd: 0 }, timer: null,
+  reset(t, c) { clearTimeout(this.timer); this.undo = []; this.redo = []; this.last = { title: t, content: c, selStart: 0, selEnd: 0 }; this.updateBtns(); },
+  snapshotNow() { return { title: $('noteTitleInput').value, content: $('noteBodyInput').value, selStart: $('noteBodyInput').selectionStart ?? 0, selEnd: $('noteBodyInput').selectionEnd ?? 0 }; },
+  commitStep(next) {
+    const s = next || this.snapshotNow();
+    if (s.title === this.last.title && s.content === this.last.content) return;
+    this.undo.push({ ...this.last }); if (this.undo.length > 100) this.undo.shift();
+    this.redo = []; this.last = { ...s }; this.updateBtns();
+  },
+  scheduleFromInput() {
+    clearTimeout(this.timer);
+    const cur = this.snapshotNow();
+    if (Math.abs(cur.content.length - this.last.content.length) > 8 || cur.content.endsWith('\n')) this.commitStep(cur);
+    else this.timer = setTimeout(() => this.commitStep(), 450);
+  },
+  applyState(t) {
+    $('noteTitleInput').value = t.title; $('noteBodyInput').value = t.content;
+    $('noteBodyInput').selectionStart = t.selStart ?? t.content.length; $('noteBodyInput').selectionEnd = t.selEnd ?? t.content.length;
+    this.last = { ...t }; this.updateBtns(); if (state.previewMode) renderMarkdownPreview();
+  },
+  performUndo() {
+    clearTimeout(this.timer); const cur = this.snapshotNow();
+    if (cur.title !== this.last.title || cur.content !== this.last.content) { this.redo.push({ ...cur }); this.applyState(this.last); return; }
+    if (!this.undo.length) return;
+    this.redo.push({ ...this.last }); this.applyState(this.undo.pop());
+  },
+  performRedo() {
+    clearTimeout(this.timer); if (!this.redo.length) return;
+    this.undo.push({ ...this.last }); this.applyState(this.redo.pop());
+  },
+  updateBtns() {
+    const cur = this.snapshotNow();
+    $('undoBtn').disabled = !(this.undo.length > 0 || cur.title !== this.last.title || cur.content !== this.last.content);
+    $('redoBtn').disabled = this.redo.length === 0;
+  }
+};
+
+// ================= 初始化 & 列表 =================
+async function init() {
+  await openDB();
+  let saved = await dbGet('kv', 'appState');
+  if (!saved && hasNativeDir()) {
+    const diskStr = AndroidVault.readIndexJson();
+    if (diskStr) { try { saved = JSON.parse(diskStr); } catch {} }
+  }
+  if (saved) {
+    Object.assign(state, saved);
+  } else {
+    const now = Date.now();
+    const welcome = `# 欢迎使用 SyncVault 独立 App\n\n- **永久本地存储**：去「⚙️ 设置 -> 📂 选择数据文件夹」选中手机上的子文件夹后，权限永久有效，彻底不依赖任何浏览器！\n- **无线同步**：手机开热点给电脑后，运行电脑端，点上方「📡 连接电脑」直接原生扫码即可同步。`;
+    state.notes['欢迎使用'] = { title: '欢迎使用', content: welcome, updatedAt: now, updatedBy: state.deviceName, history: [{ content: welcome, updatedAt: now, updatedBy: state.deviceName }] };
+    await saveState();
+  }
+  applyTheme(state.theme);
+  refreshStorageUI();
+  renderList();
+}
+function applyTheme(t) { state.theme = t; document.documentElement.setAttribute('data-theme', t); $('themeBtn').textContent = t === 'dark' ? '☀️' : '🌙'; }
+function refreshStorageUI() {
+  const dirName = typeof AndroidVault !== 'undefined' ? AndroidVault.getStorageDirName() : '';
+  const expName = typeof AndroidVault !== 'undefined' ? AndroidVault.getExportDirName() : '';
+  $('storageModeTag').textContent = dirName ? `📁 ${dirName}` : '内置存储';
+  $('dirStatusText').textContent = (dirName ? `数据目录：手机/${dirName} (永久授权)` : '当前：应用私有数据库 (建议去设置选外部文件夹)') + (expName ? `\n导出目录：手机/${expName}` : '');
+}
+
+function getSyncStatus(title) {
+  const l = state.notes[title], p = state.peerConnected ? state.peerNotes[title] : null;
+  if (!state.peerConnected) return { code: 'offline', type: 'muted', label: '' };
+  if (l && !p) return { code: 'local_only', type: 'muted', label: '仅本机有' };
+  if (!l && p) return { code: 'peer_only', type: 'warn', label: '仅对方有' };
+  if (l && p) {
+    if (l.content === p.content) return { code: 'synced', type: 'ok', label: '已同步' };
+    if (l.updatedAt >= p.updatedAt) return { code: 'committed', type: 'info', label: '已提交' };
+    return { code: 'pending', type: 'warn', label: '待同步' };
+  }
+  return { code: 'offline', type: 'muted', label: '' };
+}
+
+function renderList() {
+  const q = $('searchInput').value.trim().toLowerCase();
+  $('clearSearchBtn').classList.toggle('hidden', !q);
+  const listEl = $('noteList'); listEl.innerHTML = '';
+  const matchQ = (t, item) => !q || t.toLowerCase().includes(q) || (item.content || '').toLowerCase().includes(q);
+  const localTitles = Object.keys(state.notes).filter(t => matchQ(t, state.notes[t])).sort((a,b) => state.notes[b].updatedAt - state.notes[a].updatedAt);
+  const peerOnlyTitles = state.peerConnected ? Object.keys(state.peerNotes).filter(t => !state.notes[t] && matchQ(t, state.peerNotes[t])).sort((a,b) => state.peerNotes[b].updatedAt - state.peerNotes[a].updatedAt) : [];
+
+  if (q) {
+    $('searchStatus').classList.remove('hidden');
+    $('searchStatus').textContent = state.peerConnected ? `🔍 搜索「${$('searchInput').value.trim()}」：本机命中 ${localTitles.length} 项，仅对方有 ${peerOnlyTitles.length} 项` : `🔍 搜索「${$('searchInput').value.trim()}」：命中 ${localTitles.length} 项`;
+  } else $('searchStatus').classList.add('hidden');
+
+  if (!localTitles.length && !peerOnlyTitles.length) {
+    listEl.innerHTML = `<div style="text-align:center;color:var(--text-muted);padding:40px 10px;">${q ? '未找到匹配的项目' : '暂无项目，点击右上角「＋ 新建」'}</div>`;
+    return;
+  }
+  for (const title of localTitles) {
+    const item = state.notes[title], st = getSyncStatus(title);
+    const card = document.createElement('div'); card.className = 'note-card';
+    card.innerHTML = `<div class="note-card-top"><div class="note-title">${escHtml(title)}</div>${st.label ? `<span class="badge ${st.type}">${st.label}</span>` : ''}</div><div class="note-snippet">${escHtml(item.content.replace(/\n/g,' ').slice(0,80))||'(空内容)'}</div><div class="note-meta"><span>更新设备：${escHtml(item.updatedBy)}</span><span>${fmtTime(item.updatedAt)}</span></div>`;
+    card.onclick = () => st.code === 'pending' ? showSyncModal(title) : openEditor(title, false);
+    listEl.appendChild(card);
+  }
+  if (state.peerConnected) {
+    const div = document.createElement('div'); div.className = 'peer-divider';
+    div.textContent = peerOnlyTitles.length ? `以下仅「${state.peerName}」有` : `以下仅「${state.peerName}」有（暂无）`;
+    listEl.appendChild(div);
+    for (const title of peerOnlyTitles) {
+      const item = state.peerNotes[title];
+      const card = document.createElement('div'); card.className = 'note-card peer-only';
+      card.innerHTML = `<div class="note-card-top"><div class="note-title">${escHtml(title)}</div><span class="badge warn">仅对方有</span></div><div class="note-snippet">${escHtml(item.content.replace(/\n/g,' ').slice(0,80))||'(空内容)'}</div><div class="note-meta"><span>来自：${escHtml(item.updatedBy)}</span><span>${fmtTime(item.updatedAt)}</span></div>`;
+      card.onclick = () => showPeerOnlyPullModal(title);
+      listEl.appendChild(card);
+    }
+  }
+}
+
+function showSyncModal(title) {
+  const l = state.notes[title], p = state.peerNotes[title];
+  $('syncModalDesc').textContent = `「${title}」在「${state.peerName}」上有更新的版本（待同步）：`;
+  $('syncDiffBox').innerHTML = `<div class="history-item"><b>💻 对方最新版本 (${escHtml(p.updatedBy)})</b><div>时间: ${fmtTime(p.updatedAt)}<br>内容: ${escHtml(p.content.slice(0,90))}</div></div><div class="history-item"><b>📱 本机当前版本 (${escHtml(l.updatedBy)})</b><div>时间: ${fmtTime(l.updatedAt)}<br>内容: ${escHtml(l.content.slice(0,90))}</div></div>`;
+  $('syncPullBtn').onclick = async () => { await pullFromPeer(title); closeModal('syncModal'); openEditor(title, false); };
+  $('syncOpenLocalBtn').onclick = () => { closeModal('syncModal'); openEditor(title, false); };
+  openModal('syncModal');
+}
+
+function showPeerOnlyPullModal(title) {
+  const p = state.peerNotes[title];
+  $('peerPullDesc').textContent = `项目「${title}」当前仅存在于「${state.peerName}」，是否同步到本机并打开？`;
+  $('peerPullPreview').innerHTML = `<div><b>更新时间：</b>${fmtTime(p.updatedAt)}</div><div style="color:var(--text-muted);">${escHtml(p.content.slice(0,120))||'(空)'}</div>`;
+  $('confirmPeerPullBtn').onclick = async () => { await pullFromPeer(title); closeModal('peerPullModal'); openEditor(title, false); };
+  openModal('peerPullModal');
+}
+
+async function fetchBlobFromPeer(hash, nameHint) {
+  if (!state.peerConnected || !state.httpBase) return false;
+  try {
+    const res = await fetch(`${state.httpBase}/api/blob/${hash}`);
+    if (!res.ok) return false;
+    const blob = await res.blob();
+    const mime = inferMime(nameHint, res.headers.get('Content-Type') || blob.type);
+    await putLocalBlob(hash, blob, { name: nameHint, type: mime, size: blob.size });
+    return true;
+  } catch { return false; }
+}
+
+async function pullFromPeer(title) {
+  const p = state.peerNotes[title]; if (!p) return;
+  const matches = [...p.content.matchAll(/vault:\/\/([a-f0-9]{64})\/([^)\s]+)/g)];
+  let fail = 0;
+  for (const m of matches) {
+    if (!(await getLocalBlob(m[1]))) { if (!(await fetchBlobFromPeer(m[1], m[2]))) fail++; }
+  }
+  const prevH = state.notes[title] ? state.notes[title].history : [];
+  state.notes[title] = { title, content: p.content, updatedAt: p.updatedAt, updatedBy: p.updatedBy, history: [{ content: p.content, updatedAt: p.updatedAt, updatedBy: p.updatedBy }, ...prevH].slice(0, state.maxHistory) };
+  await saveState(); notifyPeerMyNotes(); renderList();
+  toast(fail ? `同步完成，但有 ${fail} 个附件未拉取成功` : '已同步对方版本到本机');
+}
+
+// ================= 编辑器与媒体渲染 =================
+function openEditor(title, startInEditMode = false) {
+  state.currentTitle = title;
+  $('listView').classList.add('hidden'); $('editorView').classList.remove('hidden');
+  if (title && state.notes[title]) {
+    const n = state.notes[title];
+    $('noteTitleInput').value = n.title; $('noteBodyInput').value = n.content;
+    $('editorMetaInfo').textContent = `最后更新：${n.updatedBy} @ ${fmtTime(n.updatedAt)}`;
+    state.editSnapshot = { title: n.title, content: n.content };
+    editHistory.reset(n.title, n.content); setPreviewMode(!startInEditMode);
+  } else {
+    $('noteTitleInput').value = ''; $('noteBodyInput').value = '';
+    $('editorMetaInfo').textContent = '新建项目（尚未提交）';
+    state.editSnapshot = { title: '', content: '' };
+    editHistory.reset('', ''); setPreviewMode(false);
+  }
+}
+function isEditorDirty() { return $('noteTitleInput').value !== state.editSnapshot.title || $('noteBodyInput').value !== state.editSnapshot.content; }
+function tryBackToList() { if (isEditorDirty()) { openModal('unsavedModal'); return; } forceBackToList(); }
+function forceBackToList() { $('editorView').classList.add('hidden'); $('listView').classList.remove('hidden'); renderList(); }
+function setPreviewMode(isPreview) {
+  state.previewMode = isPreview; $('noteTitleInput').readOnly = isPreview;
+  $('noteBodyInput').classList.toggle('hidden', isPreview); $('attachBar').classList.toggle('hidden', isPreview);
+  $('notePreviewBox').classList.toggle('hidden', !isPreview);
+  $('togglePreviewBtn').textContent = isPreview ? '✏️ 编辑' : '👁️ 预览';
+  if (isPreview) renderMarkdownPreview();
+}
+function insertAtCursor(text) {
+  editHistory.commitStep();
+  const ta = $('noteBodyInput'), s = ta.selectionStart ?? ta.value.length, e = ta.selectionEnd ?? ta.value.length;
+  ta.value = ta.value.slice(0, s) + text + ta.value.slice(e);
+  ta.selectionStart = ta.selectionEnd = s + text.length;
+  editHistory.commitStep(); ta.focus();
+}
+function removeRawSnippetFromEditor(rawSnippet, occ) {
+  editHistory.commitStep();
+  const ta = $('noteBodyInput'); let val = ta.value, sf = 0, pos = -1;
+  for (let k = 0; k <= occ; k++) { pos = val.indexOf(rawSnippet, sf); if (pos === -1) break; sf = pos + rawSnippet.length; }
+  if (pos !== -1) {
+    let b = val.slice(0, pos), a = val.slice(pos + rawSnippet.length);
+    if (b.endsWith('\n') && a.startsWith('\n')) a = a.slice(1);
+    ta.value = b + a; editHistory.commitStep(); toast('已从编辑框删除（需点「✓ 提交」保存）');
+    if (state.previewMode) renderMarkdownPreview();
+  }
+}
+async function handleSelectedFiles(fileList, asImg) {
+  if (!fileList || !fileList.length) return;
+  let ins = '', dedup = 0;
+  for (const file of fileList) {
+    const hash = await calcSha256(file);
+    const exists = !!(await getLocalBlob(hash));
+    if (exists) dedup++;
+    const mime = inferMime(file.name, file.type);
+    await putLocalBlob(hash, file, { name: file.name, type: mime, size: file.size });
+    const safeName = file.name.replace(/[\[\]()\s]/g, '_');
+    ins += (mime.startsWith('image/') || asImg) ? `\n![${safeName}](vault://${hash}/${safeName})\n` : `\n[${safeName}](vault://${hash}/${safeName})\n`;
+  }
+  insertAtCursor(ins); await saveState();
+  toast(`已插入 ${fileList.length} 个附件` + (dedup ? `（其中 ${dedup} 个已指纹去重）` : ''));
+}
+
+let activeBlobUrls = [];
+async function renderMarkdownPreview() {
+  activeBlobUrls.forEach(u => URL.revokeObjectURL(u)); activeBlobUrls = [];
+  const raw = $('noteBodyInput').value, box = $('notePreviewBox'), snippetCounts = {}, mediaTasks = [], codeBlocks = [];
+  let text = raw.replace(/```([\s\S]*?)```/g, (_, c) => { codeBlocks.push(c); return `@@CODEBLOCK_${codeBlocks.length-1}@@`; });
+  text = escHtml(text);
+  text = text.replace(/!\[([^\]]*)\]\(vault:\/\/([a-f0-9]{64})\/([^)\s]+)\)/g, (_, alt, hash, name) => {
+    const rawSnippet = `![${alt.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"')}](vault://${hash}/${name})`;
+    const occ = snippetCounts[rawSnippet] || 0; snippetCounts[rawSnippet] = occ + 1;
+    const idx = mediaTasks.length; mediaTasks.push({ kind: 'img', alt, hash, name, rawSnippet, occ });
+    return `<div id="media_slot_${idx}" class="media-item">加载图片中...</div>`;
+  });
+  text = text.replace(/\[([^\]]+)\]\(vault:\/\/([a-f0-9]{64})\/([^)\s]+)\)/g, (_, label, hash, name) => {
+    const rawSnippet = `[${label.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"')}](vault://${hash}/${name})`;
+    const occ = snippetCounts[rawSnippet] || 0; snippetCounts[rawSnippet] = occ + 1;
+    const idx = mediaTasks.length; mediaTasks.push({ kind: 'file', label, hash, name, rawSnippet, occ });
+    return `<div id="media_slot_${idx}" class="media-item">加载文件中...</div>`;
+  });
+  text = text.replace(/^### (.+)$/gm,'<h3>$1</h3>').replace(/^## (.+)$/gm,'<h2>$1</h2>').replace(/^# (.+)$/gm,'<h1>$1</h1>')
+    .replace(/^&gt; (.+)$/gm,'<blockquote>$1</blockquote>').replace(/`([^`\n]+)`/g,'<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\*([^*]+)\*/g,'<i>$1</i>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" style="color:var(--accent)">$1</a>').replace(/\n/g,'<br>');
+  text = text.replace(/@@CODEBLOCK_(\d+)@@/g, (_, i) => `<pre><code>${escHtml(codeBlocks[i].trim())}</code></pre>`);
+  box.innerHTML = text || '<span style="color:var(--text-muted)">（暂无内容，点右上角「✏️ 编辑」开始输入）</span>';
+
+  for (let i = 0; i < mediaTasks.length; i++) {
+    const task = mediaTasks[i], slot = $(`media_slot_${i}`); if (!slot) continue;
+    const rawBlob = await getLocalBlob(task.hash);
+    const meta = state.blobMeta[task.hash] || { name: task.name, size: rawBlob ? rawBlob.size : 0, type: rawBlob ? rawBlob.type : '' };
+    if (!rawBlob) {
+      slot.innerHTML = `<div class="missing-card"><div class="missing-icon">!</div><div><div><b>附件缺失：${escHtml(meta.name||task.name)}</b></div><div style="margin-top:2px;opacity:0.9;">该文件（指纹 ${task.hash.slice(0,10)}...）在本设备已不存在。${state.peerConnected?'可尝试从电脑补回！':''}</div>${state.peerConnected?`<button class="primary" style="margin-top:6px;padding:4px 10px;font-size:12px;" onclick="recoverFromPeer('${task.hash}','${escHtml(meta.name||task.name)}')">尝试从对方补回</button>`:''}</div></div>`;
+      continue;
+    }
+    const { blob, mime, name } = normalizeBlob(rawBlob, meta, task.name);
+    const fixedMeta = { ...meta, name, type: mime };
+    const url = URL.createObjectURL(blob); activeBlobUrls.push(url);
+    slot.innerHTML = (task.kind === 'img' || mime.startsWith('image/'))
+      ? `<img class="md-img" src="${url}" alt="${escHtml(task.alt || name)}" />`
+      : `<div class="file-card"><div class="file-card-info"><span style="font-size:22px;">📄</span><div style="min-width:0;"><div class="file-name">${escHtml(name||task.label)}</div><div class="file-sub">${fmtSize(blob.size)} · 单击预览 / 长按操作</div></div></div><span style="font-size:12px;color:var(--accent);">预览</span></div>`;
+    bindMediaGestures(slot, blob, fixedMeta, url, task);
+  }
+}
+window.recoverFromPeer = async (h, n) => {
+  if (await fetchBlobFromPeer(h, n)) { toast('已补回缺失文件'); renderMarkdownPreview(); } else toast('对方设备上也没有该文件');
+};
+
+function bindMediaGestures(el, blob, meta, url, task) {
+  let timer = null, moved = false, sx = 0, sy = 0, lp = false;
+  el.addEventListener('contextmenu', e => { e.preventDefault(); openMediaActionSheet(blob, meta, task); });
+  el.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) return; moved = false; lp = false;
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+    timer = setTimeout(() => { if (!moved) { lp = true; if (navigator.vibrate) navigator.vibrate(25); openMediaActionSheet(blob, meta, task); } }, 460);
+  }, { passive: true });
+  el.addEventListener('touchmove', e => { if (timer && Math.hypot(e.touches[0].clientX - sx, e.touches[0].clientY - sy) > 10) { moved = true; clearTimeout(timer); timer = null; } }, { passive: true });
+  el.addEventListener('touchend', e => { if (timer) { clearTimeout(timer); timer = null; } if (!moved && !lp) { e.preventDefault(); openMediaPreview(blob, meta, url, task.hash); } });
+  el.addEventListener('click', e => { if (e.pointerType !== 'touch') openMediaPreview(blob, meta, url, task.hash); });
+}
+function openMediaActionSheet(blob, meta, task) {
+  $('actionSheetTitle').textContent = meta.name || '附件操作';
+  $('actSaveFolderBtn').onclick = () => { closeModal('actionSheetModal'); saveBlobToExportFolder(blob, meta.name, task.hash); };
+  $('actRemoveFromNoteBtn').onclick = () => { closeModal('actionSheetModal'); removeRawSnippetFromEditor(task.rawSnippet, task.occ); };
+  openModal('actionSheetModal');
+}
+function openMediaPreview(rawBlob, meta, existingUrl, hash) {
+  const { blob, mime, name } = normalizeBlob(rawBlob, meta, meta?.name);
+  const url = (blob === rawBlob && existingUrl) ? existingUrl : URL.createObjectURL(blob);
+  $('previewTitle').textContent = name || '文件预览';
+  const body = $('previewBody');
+  if (mime.startsWith('image/')) body.innerHTML = `<img class="lightbox-img" src="${url}" />`;
+  else if (mime.startsWith('video/')) body.innerHTML = `<video controls playsinline style="max-width:100%;max-height:65dvh;border-radius:10px;display:block;margin:0 auto;" src="${url}"></video>`;
+  else if (mime.startsWith('audio/')) body.innerHTML = `<audio controls style="width:100%;" src="${url}"></audio>`;
+  else if (mime.startsWith('text/') || (blob.size < 200000 && /\.(txt|md|json|csv|py|js|ts|css|html|xml|log|ini|yml)$/i.test(name))) {
+    blob.text().then(t => { body.innerHTML = `<pre style="max-height:55dvh;overflow:auto;background:var(--surface-2);padding:10px;border-radius:8px;font-size:12px;">${escHtml(t.slice(0,12000))}</pre>`; });
+  } else body.innerHTML = `<div style="padding:20px;text-align:center;color:var(--text-muted);">文件类型：${escHtml(mime||'二进制文件')}<br>大小：${fmtSize(blob.size)}</div>`;
+  $('previewSaveBtn').onclick = () => saveBlobToExportFolder(blob, name, hash);
+  openModal('previewModal');
+}
+async function saveBlobToExportFolder(blob, filename, hash) {
+  const name = filename || ('file_' + Date.now());
+  if (typeof AndroidVault !== 'undefined') {
+    if (hash && hasNativeDir() && AndroidVault.hasBlob(hash)) {
+      const res = AndroidVault.exportBlobByHash(hash, name);
+      if (res.startsWith('OK:')) toast('已保存到 ' + res.slice(3));
+      else if (res === 'ERR') toast('保存失败');
+      return;
+    }
+    if (!AndroidVault.getExportDirName()) { AndroidVault.pickExportDir(); toast('请先选择保存目录'); return; }
+    const buf = new Uint8Array(await blob.arrayBuffer());
+    AndroidVault.beginTempExport();
+    for (let off = 0; off < buf.length; off += 262144) AndroidVault.appendTempExport(uint8ToBase64(buf.subarray(off, off + 262144)));
+    const r = AndroidVault.finishTempExport(name);
+    toast(r.startsWith('OK:') ? '已保存到 ' + r.slice(3) : '保存失败');
+  }
+}
+
+// ================= 提交、历史、清理、返回键 =================
+async function saveCurrentNote() {
+  const newTitle = $('noteTitleInput').value.trim();
+  if (!newTitle) { toast('请先输入项目名称'); return false; }
+  const content = $('noteBodyInput').value, now = Date.now(), oldTitle = state.currentTitle;
+  const existing = (oldTitle && state.notes[oldTitle]) ? state.notes[oldTitle] : state.notes[newTitle];
+  const history = existing ? [...existing.history] : [];
+  history.unshift({ content, updatedAt: now, updatedBy: state.deviceName });
+  if (oldTitle && oldTitle !== newTitle) delete state.notes[oldTitle];
+  state.notes[newTitle] = { title: newTitle, content, updatedAt: now, updatedBy: state.deviceName, history: history.slice(0, state.maxHistory) };
+  state.currentTitle = newTitle; $('noteTitleInput').value = newTitle; state.editSnapshot = { title: newTitle, content };
+  await saveState(); notifyPeerMyNotes();
+  $('editorMetaInfo').textContent = `已提交：${state.deviceName} @ ${fmtTime(now)}`;
+  toast('已提交并记录历史'); return true;
+}
+
+function showHistoryModal() {
+  const title = state.currentTitle || $('noteTitleInput').value.trim(), note = state.notes[title], list = $('historyList');
+  if (!note || !note.history.length) list.innerHTML = `<div style="color:var(--text-muted);text-align:center;padding:20px;">本机暂无历史记录</div>`;
+  else {
+    list.innerHTML = '';
+    note.history.forEach((h, idx) => {
+      const div = document.createElement('div'); div.className = 'history-item';
+      div.innerHTML = `<div style="display:flex;justify-content:space-between;font-weight:600;gap:8px;"><span>#${idx+1} · ${escHtml(h.updatedBy)}</span><span style="font-size:12px;color:var(--text-muted);">${fmtTime(h.updatedAt)}</span></div><div style="color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(h.content.slice(0,80))||'(空)'}</div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:2px;"><button class="danger" data-act="del" style="padding:4px 10px;font-size:12px;">🗑️ 删除此条</button><button data-act="restore" style="padding:4px 10px;font-size:12px;">恢复到编辑框</button></div>`;
+      div.querySelector('[data-act="restore"]').onclick = () => { editHistory.commitStep(); $('noteBodyInput').value = h.content; editHistory.commitStep(); setPreviewMode(false); closeModal('historyModal'); toast('已加载历史版本'); };
+      div.querySelector('[data-act="del"]').onclick = async () => { note.history.splice(idx, 1); await saveState(); toast('已删除该条历史'); showHistoryModal(); };
+      list.appendChild(div);
+    });
+  }
+  openModal('historyModal');
+}
+
+async function analyzeCacheUsage() {
+  const activeSet = new Set(), historySet = new Set();
+  const scan = (str, set) => { for (const m of (str || '').matchAll(/vault:\/\/([a-f0-9]{64})\//g)) set.add(m[1]); };
+  for (const n of Object.values(state.notes)) { scan(n.content, activeSet); for (const h of n.history) scan(h.content, historySet); }
+  const allHashes = await listAllStoredHashes(); const orphans = [], historyOnly = []; let actualCount = 0;
+  for (const h of allHashes) {
+    if (hasNativeDir() ? AndroidVault.hasBlob(h) : !!(await dbGet('blobs', h))) {
+      actualCount++;
+      if (!activeSet.has(h)) { if (historySet.has(h)) historyOnly.push(h); else orphans.push(h); }
+    }
+  }
+  return { actualCount, activeSet, historyOnly, orphans };
+}
+async function updateStorageStats() {
+  const { actualCount, activeSet, historyOnly, orphans } = await analyzeCacheUsage();
+  $('storageStatsText').innerHTML = `本地实际存放：<b>${actualCount}</b> 个文件<br>当前项目正文使用：<b>${activeSet.size}</b> 个 · 仅旧历史保留：<b>${historyOnly.length}</b> 个 · 完全无引用：<b>${orphans.length}</b> 个`;
+  $('gcOrphanBtn').textContent = `🧹 清除无引用缓存 (${orphans.length}个)`;
+  $('gcNonActiveBtn').textContent = `🗑️ 清理非当前正文缓存 (${historyOnly.length + orphans.length}个)`;
+}
+
+window.handleAndroidBack = () => {
+  const openModals = [...document.querySelectorAll('.modal-backdrop.open')];
+  if (openModals.length > 0) { openModals[openModals.length - 1].classList.remove('open'); return 'handled'; }
+  if (!$('editorView').classList.contains('hidden')) { tryBackToList(); return 'handled'; }
+  return 'exit';
+};
+
+window.onNativeStorageDirPicked = async (dirName, diskJsonStr) => {
+  let diskData = null;
+  if (diskJsonStr) { try { const d = JSON.parse(diskJsonStr); if (d && Object.keys(d.notes || {}).length > 0) diskData = d; } catch {} }
+  const applyMode = async mode => {
+    if (mode === 'restore' && diskData) {
+      state.deviceName = diskData.deviceName || state.deviceName; state.maxHistory = diskData.maxHistory || state.maxHistory;
+      state.theme = diskData.theme || state.theme; state.notes = diskData.notes || {}; state.blobMeta = diskData.blobMeta || {};
+      applyTheme(state.theme); $('deviceNameInput').value = state.deviceName; $('maxHistoryInput').value = state.maxHistory;
+      toast(`已从「${dirName}」恢复 ${Object.keys(state.notes).length} 个项目`);
+    } else if (mode === 'merge' && diskData) {
+      const m = { ...(diskData.notes || {}) };
+      for (const [t, n] of Object.entries(state.notes)) { if (!m[t] || n.updatedAt >= m[t].updatedAt) m[t] = n; }
+      state.notes = m; state.blobMeta = { ...(diskData.blobMeta || {}), ...state.blobMeta };
+      toast(`已合并数据，共 ${Object.keys(state.notes).length} 个项目`);
+    } else toast(`已永久绑定文件夹：${dirName}`);
+    await saveState(); refreshStorageUI(); await updateStorageStats(); renderList(); notifyPeerMyNotes();
+  };
+  if (diskData) {
+    const titles = Object.keys(diskData.notes);
+    $('folderRestoreDesc').textContent = `在文件夹「${dirName}」里检测到原有的 notes_index.json，你想如何处理？`;
+    $('folderRestorePreview').innerHTML = `<div><b>原有设备名：</b>${escHtml(diskData.deviceName||'未知')}</div><div><b>包含项目 (${titles.length} 项)：</b>${escHtml(titles.slice(0,6).join('、'))}${titles.length>6?' 等...':''}</div>`;
+    $('restoreFromDiskBtn').onclick = () => { closeModal('folderRestoreModal'); applyMode('restore'); };
+    $('mergeDiskBtn').onclick = () => { closeModal('folderRestoreModal'); applyMode('merge'); };
+    $('overwriteDiskBtn').onclick = () => { closeModal('folderRestoreModal'); applyMode('overwrite'); };
+    openModal('folderRestoreModal');
+  } else await applyMode('overwrite');
+};
+window.onNativeExportDirPicked = dirName => { refreshStorageUI(); toast(`已设置导出目录：${dirName}`); };
+
+// ================= 事件绑定 =================
+function openModal(id) { $(id).classList.add('open'); }
+window.closeModal = id => $(id).classList.remove('open');
+
+$('themeBtn').onclick = async () => { applyTheme(state.theme === 'dark' ? 'light' : 'dark'); await saveState(); };
+$('connectBtn').onclick = () => {
+  if (state.peerConnected) { disconnectPC(); return; }
+  if (state.recentAddrs.length) {
+    $('recentAddrWrap').classList.remove('hidden'); $('recentAddrList').innerHTML = '';
+    state.recentAddrs.forEach(a => {
+      const btn = document.createElement('button'); btn.className = 'chip'; btn.textContent = a;
+      btn.onclick = () => { $('pcAddrInput').value = a; connectToPC(a); };
+      $('recentAddrList').appendChild(btn);
+    });
+    if (!$('pcAddrInput').value) $('pcAddrInput').value = state.recentAddrs[0];
+  } else $('recentAddrWrap').classList.add('hidden');
+  openModal('connectModal');
+};
+$('doConnectAddrBtn').onclick = () => connectToPC($('pcAddrInput').value);
+$('refreshPeerBtn').onclick = async () => {
+  if (!state.peerConnected) return;
+  try {
+    const d = await (await fetch(`${state.httpBase}/api/notes`)).json();
+    state.peerNotes = d.notes || {}; notifyPeerMyNotes(); renderList(); toast('已刷新双端状态');
+  } catch { toast('刷新失败'); }
+};
+$('startQrScanBtn').onclick = () => { if (typeof AndroidVault !== 'undefined') AndroidVault.scanQrCode(); };
+$('searchInput').addEventListener('input', renderList);
+$('clearSearchBtn').onclick = () => { $('searchInput').value = ''; renderList(); };
+$('newNoteBtn').onclick = () => openEditor(null, true);
+$('backBtn').onclick = tryBackToList;
+$('togglePreviewBtn').onclick = () => setPreviewMode(!state.previewMode);
+$('saveNoteBtn').onclick = saveCurrentNote;
+$('historyBtn').onclick = showHistoryModal;
+$('unsavedSaveBackBtn').onclick = async () => { const ok = await saveCurrentNote(); closeModal('unsavedModal'); if (ok) forceBackToList(); };
+$('unsavedDiscardBackBtn').onclick = () => { closeModal('unsavedModal'); forceBackToList(); };
+$('deleteNoteBtn').onclick = async () => {
+  const t = state.currentTitle;
+  if (t && state.notes[t]) { delete state.notes[t]; await saveState(); notifyPeerMyNotes(); toast('已删除该项目'); }
+  forceBackToList();
+};
+$('pickPhotoBtn').onclick = () => $('photoInput').click();
+$('pickFileBtn').onclick = () => $('fileInput').click();
+$('photoInput').onchange = e => { handleSelectedFiles(e.target.files, true); e.target.value = ''; };
+$('fileInput').onchange = e => { handleSelectedFiles(e.target.files, false); e.target.value = ''; };
+$('noteTitleInput').addEventListener('input', () => editHistory.scheduleFromInput());
+$('noteBodyInput').addEventListener('input', () => editHistory.scheduleFromInput());
+$('undoBtn').onclick = () => editHistory.performUndo();
+$('redoBtn').onclick = () => editHistory.performRedo();
+
+$('settingsBtn').onclick = async () => {
+  $('deviceNameInput').value = state.deviceName; $('maxHistoryInput').value = state.maxHistory;
+  refreshStorageUI(); await updateStorageStats(); openModal('settingsModal');
+};
+$('saveSettingsBtn').onclick = async () => {
+  state.deviceName = $('deviceNameInput').value.trim() || '我的手机';
+  state.maxHistory = Math.max(1, Math.min(100, parseInt($('maxHistoryInput').value) || 10));
+  await saveState(); notifyPeerMyNotes(); closeModal('settingsModal'); toast('设置已保存');
+};
+$('pickStorageDirBtn').onclick = () => { if (typeof AndroidVault !== 'undefined') AndroidVault.pickStorageDir(); };
+$('pickExportDirBtn').onclick = () => { if (typeof AndroidVault !== 'undefined') AndroidVault.pickExportDir(); };
+
+$('gcOrphanBtn').onclick = async () => {
+  const { orphans, historyOnly } = await analyzeCacheUsage();
+  for (const h of orphans) await deleteLocalBlob(h);
+  await saveState(); await updateStorageStats();
+  toast(orphans.length === 0 && historyOnly.length > 0 ? `释放了 0 个（有 ${historyOnly.length} 个被旧历史保留）` : `已清除 ${orphans.length} 个无引用缓存`);
+};
+$('gcNonActiveBtn').onclick = async () => {
+  const { orphans, historyOnly } = await analyzeCacheUsage();
+  const targets = [...orphans, ...historyOnly];
+  if (!targets.length) return toast('没有需要清理的缓存');
+  if (historyOnly.length > 0 && !confirm(`有 ${historyOnly.length} 个文件被旧历史引用，确定全部清除吗？`)) return;
+  for (const h of targets) await deleteLocalBlob(h);
+  await saveState(); await updateStorageStats(); toast(`已清理 ${targets.length} 个缓存文件`);
+};
+
+init();
+</script>
+</body>
+</html>
